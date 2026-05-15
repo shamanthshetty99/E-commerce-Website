@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maison — Modern Home Goods</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+  <!-- Google Identity Services (replace YOUR_GOOGLE_CLIENT_ID in auth.js) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+<!-- ══ NAV ══════════════════════════════════════════════════ -->
+<nav class="nav">
+  <span class="nav-brand">Mai<span>son</span></span>
+
+  <div class="nav-links">
+    <button class="nav-link active" data-page="shop">Shop</button>
+    <button class="nav-link"        data-page="wishlist">Wishlist ♡</button>
+    <button class="nav-link"        data-page="cart">Cart</button>
+  </div>
+
+  <div class="nav-right">
+    <div class="nav-search">
+      <span class="search-icon">⌕</span>
+      <input id="searchInput" type="search" placeholder="Search products…" autocomplete="off">
+    </div>
+    <button class="cart-btn">
+      🛒 Cart <span class="cart-badge">0</span>
+    </button>
+    <button id="navLoginBtn" onclick="Auth.open('signin')" style="background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:.48rem 1rem;font-family:inherit;font-size:.875rem;font-weight:500;cursor:pointer;white-space:nowrap;">Sign In</button>
+    <div class="nav-user-menu">
+      <div class="nav-avatar" id="navAvatar" title="Account"></div>
+      <div class="user-dropdown" id="dropdownMenu">
+        <div class="user-dropdown-header">
+          <div class="user-dropdown-name" id="dropdownName"></div>
+          <div class="user-dropdown-email" id="dropdownEmail"></div>
+        </div>
+        <button class="user-dropdown-item" onclick="Router.go('wishlist');document.getElementById('dropdownMenu').classList.remove('open')">♡  My Wishlist</button>
+        <button class="user-dropdown-item" onclick="Router.go('cart');document.getElementById('dropdownMenu').classList.remove('open')">🛒  My Cart</button>
+        <button class="user-dropdown-item danger" id="btnSignOut">↪  Sign Out</button>
+      </div>
+    </div>
+    <button class="hamburger" id="hamBtn">☰</button>
+  </div>
+</nav>
+
+<!-- ── Mobile menu ── -->
+<div id="mobileMenu" style="display:none;background:var(--surface);border-bottom:1px solid var(--border);padding:1rem 1.5rem;flex-direction:column;gap:.5rem">
+  <input id="mobileSearchInput" type="search" placeholder="Search…"
+    style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:.5rem .875rem;border-radius:8px;font-family:inherit;font-size:.88rem;outline:none;width:100%;margin-bottom:.4rem">
+  <button class="nav-link" data-page="shop"     style="text-align:left">Shop</button>
+  <button class="nav-link" data-page="wishlist" style="text-align:left">Wishlist ♡</button>
+  <button class="nav-link" data-page="cart"     style="text-align:left">Cart</button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE — SHOP
+══════════════════════════════════════════════════════════ -->
+<div id="page-shop" class="page" style="padding:0;max-width:none">
+
+  <section class="hero">
+    <div class="hero-badge">✦ New Collection 2025</div>
+    <h1>Curated objects for<br><em>intentional living</em></h1>
+    <p>Thoughtfully designed homeware that makes every moment more beautiful.</p>
+  </section>
+
+  <!-- Filters bar — chips injected by JS -->
+  <div class="filters-bar" id="filtersBar">
+    <span class="filter-label">Filter</span>
+    <div class="filters-right">
+      <span class="results-count" id="resultsCount"></span>
+      <select id="sortSelect" class="sort-select">
+        <option value="">Featured</option>
+        <option value="price-asc">Price: Low → High</option>
+        <option value="price-desc">Price: High → Low</option>
+        <option value="rating">Top Rated</option>
+        <option value="name">A → Z</option>
+      </select>
+    </div>
+  </div>
+
+  <section class="products-section">
+    <div class="products-grid" id="productsGrid"></div>
+  </section>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE — CART
+══════════════════════════════════════════════════════════ -->
+<div id="page-cart" class="page">
+  <div class="page-wrap">
+    <div class="page-hdr">
+      <h2>Shopping Cart</h2>
+      <p>Review and manage your selected items</p>
+    </div>
+
+    <div class="empty-state" id="cartEmpty" style="display:none">
+      <div class="ei">🛒</div>
+      <h3>Your cart is empty</h3>
+      <p>Discover our curated collection of homeware</p>
+      <button class="btn-ghost" data-page="shop" style="margin-top:1rem">Browse Products →</button>
+    </div>
+
+    <div id="cartSummary">
+      <div class="cart-layout">
+        <div class="cart-items" id="cartItems"></div>
+
+        <div class="order-summary">
+          <h3>Order Summary</h3>
+          <div class="sum-row"><span>Subtotal</span>        <span id="sumSubtotal">—</span></div>
+          <div class="sum-row" id="discRow" style="color:var(--success)">
+            <span>Promo discount</span><span id="sumDiscount">—</span>
+          </div>
+          <div class="sum-row"><span>Shipping</span>        <span id="sumShipping">—</span></div>
+          <div class="sum-row"><span>GST (18%)</span>       <span id="sumTax">—</span></div>
+
+          <div class="promo-row">
+            <input class="promo-in" id="promoInput" type="text" placeholder="Promo code (e.g. MAISON10)">
+            <button class="btn-promo" id="btnPromo">Apply</button>
+          </div>
+
+          <div class="sum-row total"><span>Total</span><span id="sumTotal">—</span></div>
+          <button class="btn-checkout" id="btnCheckout" disabled>Proceed to Checkout →</button>
+          <p class="secure-note">🔒 Secure checkout &nbsp;·&nbsp; Free returns</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE — CHECKOUT
+══════════════════════════════════════════════════════════ -->
+<div id="page-checkout" class="page">
+  <div class="page-wrap">
+    <div class="page-hdr">
+      <h2>Checkout</h2>
+      <p>You're almost there — complete your order securely</p>
+    </div>
+
+    <div class="checkout-layout">
+
+      <!-- Left: form -->
+      <div>
+        <form id="checkoutForm" onsubmit="return false">
+
+          <!-- Shipping -->
+          <div class="form-card">
+            <div class="form-section-title">
+              <span class="step-num">1</span> Shipping Information
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>First Name *</label>
+                <input id="coFirst" type="text" required placeholder="Arjun">
+                <span class="field-err">Required</span>
+              </div>
+              <div class="form-group">
+                <label>Last Name *</label>
+                <input id="coLast" type="text" required placeholder="Sharma">
+                <span class="field-err">Required</span>
+              </div>
+              <div class="form-group full">
+                <label>Email Address *</label>
+                <input id="coEmail" type="email" required placeholder="arjun@example.com">
+                <span class="field-err">Required</span>
+              </div>
+              <div class="form-group full">
+                <label>Phone Number *</label>
+                <input id="coPhone" type="tel" required placeholder="+91 98765 43210">
+                <span class="field-err">Required</span>
+              </div>
+              <div class="form-group full">
+                <label>Street Address *</label>
+                <input id="coAddr" type="text" required placeholder="123 MG Road, Koramangala">
+                <span class="field-err">Required</span>
+              </div>
+              <div class="form-group">
+                <label>City *</label>
+                <input id="coCity" type="text" required placeholder="Bengaluru">
+                <span class="field-err">Required</span>
+              </div>
+              <div class="form-group">
+                <label>State *</label>
+                <select id="coState" required>
+                  <option value="">Select state</option>
+                  <option>Andhra Pradesh</option><option>Assam</option>
+                  <option>Bihar</option><option>Delhi</option><option>Goa</option>
+                  <option>Gujarat</option><option>Haryana</option>
+                  <option selected>Karnataka</option><option>Kerala</option>
+                  <option>Madhya Pradesh</option><option>Maharashtra</option>
+                  <option>Odisha</option><option>Punjab</option>
+                  <option>Rajasthan</option><option>Tamil Nadu</option>
+                  <option>Telangana</option><option>Uttar Pradesh</option>
+                  <option>West Bengal</option>
+                </select>
+                <span class="field-err">Required</span>
+              </div>
+              <div class="form-group">
+                <label>PIN Code *</label>
+                <input id="coPIN" type="text" required placeholder="560001" maxlength="6"
+                  oninput="this.value=this.value.replace(/\D/g,'')">
+                <span class="field-err">Required</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment -->
+          <div class="form-card">
+            <div class="form-section-title">
+              <span class="step-num">2</span> Payment Method
+            </div>
+
+            <div class="pay-methods">
+              <button type="button" class="pay-opt on" data-method="card">
+                <div class="pi">💳</div>Card
+              </button>
+              <button type="button" class="pay-opt" data-method="upi">
+                <div class="pi">📱</div>UPI
+              </button>
+              <button type="button" class="pay-opt" data-method="netbanking">
+                <div class="pi">🏦</div>Net Banking
+              </button>
+              <button type="button" class="pay-opt" data-method="cod">
+                <div class="pi">💵</div>COD
+              </button>
+            </div>
+
+            <div id="cardFields" class="form-grid">
+              <div class="form-group full">
+                <label>Card Number</label>
+                <input type="text" placeholder="4242 4242 4242 4242" maxlength="19"
+                  oninput="this.value=this.value.replace(/\D/g,'').replace(/(.{4})/g,'$1 ').trim()">
+              </div>
+              <div class="form-group">
+                <label>Expiry</label>
+                <input type="text" placeholder="MM / YY" maxlength="7">
+              </div>
+              <div class="form-group">
+                <label>CVV</label>
+                <input type="password" placeholder="•••" maxlength="4">
+              </div>
+              <div class="form-group full">
+                <label>Cardholder Name</label>
+                <input type="text" placeholder="Arjun Sharma">
+              </div>
+            </div>
+
+            <button type="button" class="btn-place" id="btnPlace">🔒 Place Order</button>
+            <p style="text-align:center;font-size:.73rem;color:var(--text3);margin-top:.7rem">
+              Your payment details are encrypted and secure.
+            </p>
+          </div>
+
+        </form>
+
+        <button class="btn-ghost" id="btnBackCart" style="margin-top:1rem">← Back to Cart</button>
+      </div>
+
+      <!-- Right: sidebar summary -->
+      <div class="order-summary" style="position:sticky;top:80px">
+        <h3>Your Order</h3>
+        <div id="coItems" style="border-bottom:1px solid var(--border);padding-bottom:1rem;margin-bottom:1rem"></div>
+        <div class="sum-row"><span>Subtotal</span> <span id="coSubtotal">—</span></div>
+        <div class="sum-row"><span>Shipping</span> <span id="coShipping">—</span></div>
+        <div class="sum-row"><span>GST (18%)</span><span id="coTax">—</span></div>
+        <div class="sum-row total"><span>Total</span><span id="coTotal">—</span></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE — WISHLIST
+══════════════════════════════════════════════════════════ -->
+<div id="page-wishlist" class="page">
+  <div class="page-wrap">
+    <div class="page-hdr">
+      <h2>My Wishlist</h2>
+      <p>Items you've saved for later</p>
+    </div>
+    <div class="empty-state" id="wlEmpty" style="display:none">
+      <div class="ei">♡</div>
+      <h3>Your wishlist is empty</h3>
+      <p>Tap the heart on any product to save it here</p>
+      <button class="btn-ghost" data-page="shop" style="margin-top:1rem">Explore Collection →</button>
+    </div>
+    <div class="wishlist-grid" id="wishlistGrid"></div>
+  </div>
+</div>
+
+<!-- ══ PRODUCT MODAL ════════════════════════════════════════ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close">×</button>
+    <div class="modal-inner">
+      <div class="modal-img"><img src="" alt=""></div>
+      <div class="modal-info">
+        <div class="modal-cat"></div>
+        <div class="modal-name"></div>
+        <div class="modal-stars"></div>
+        <div class="modal-desc"></div>
+        <div class="modal-price-row">
+          <span class="modal-price"></span>
+          <span class="modal-old"></span>
+          <span class="modal-disc"></span>
+        </div>
+        <div class="qty-row">
+          <span class="qty-lbl">Quantity</span>
+          <div class="qty-ctrl">
+            <button class="qty-btn" data-delta="-1">−</button>
+            <span class="qty-val">1</span>
+            <button class="qty-btn" data-delta="+1">+</button>
+          </div>
+        </div>
+        <button class="btn-modal-add">🛒 Add to Cart</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ORDER SUCCESS ═════════════════════════════════════════ -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-card">
+    <div class="success-icon">✅</div>
+    <h2>Order Confirmed!</h2>
+    <p>Thank you! Your order is on its way.</p>
+    <p class="success-oid">Order ID: <span id="successOrderId"></span></p>
+    <button class="btn-success" id="btnSuccessCta">Continue Shopping</button>
+  </div>
+</div>
+
+
+<!-- ══ AUTH OVERLAY ═══════════════════════════════════════════ -->
+<div class="auth-overlay" id="authOverlay">
+  <div style="position:relative;width:100%;max-width:900px;">
+    <button class="auth-close" id="authClose">×</button>
+    <div class="auth-shell">
+
+      <!-- Brand panel (left) -->
+      <div class="auth-brand">
+        <div class="auth-brand-logo">Mai<span>son</span></div>
+        <div class="auth-brand-tagline">
+          <h2>Beautiful objects for<br><em>intentional living</em></h2>
+          <p>Join thousands of customers who trust Maison for curated, artisan homeware delivered to their door.</p>
+          <div class="auth-brand-dots">
+            <span class="active"></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form panel (right) -->
+      <div class="auth-form-panel">
+
+        <!-- ── SIGN IN PANEL ── -->
+        <div id="signinPanel">
+          <h1 class="auth-title">Welcome back</h1>
+          <p class="auth-subtitle">Sign in to your Maison account</p>
+
+          <div class="auth-banner" id="signinBanner"></div>
+
+          <!-- Google -->
+          <button class="btn-google" type="button">
+            <svg class="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+            </svg>
+            Continue with Google
+          </button>
+
+          <div class="auth-divider"><span>or sign in with email</span></div>
+
+          <form id="signinForm">
+            <div class="auth-group">
+              <label for="siEmail">Email Address</label>
+              <div class="auth-input-wrap">
+                <span class="ai-icon">✉</span>
+                <input id="siEmail" type="email" placeholder="you@example.com" autocomplete="email">
+              </div>
+              <span class="auth-err" id="siEmailErr"></span>
+            </div>
+
+            <div class="auth-group">
+              <label for="siPassword">Password</label>
+              <div class="auth-input-wrap">
+                <span class="ai-icon">🔒</span>
+                <input id="siPassword" type="password" class="has-toggle" placeholder="Your password" autocomplete="current-password">
+                <button type="button" class="ai-toggle" title="Show/hide password">👁</button>
+              </div>
+              <span class="auth-err" id="siPwdErr"></span>
+            </div>
+
+            <div class="auth-forgot">
+              <button type="button" id="btnForgot">Forgot password?</button>
+            </div>
+
+            <div class="auth-terms" style="margin-bottom:.85rem">
+              <input type="checkbox" id="siRemember">
+              <label for="siRemember">Remember me for 30 days</label>
+            </div>
+
+            <button type="submit" class="btn-auth" id="btnSignIn" data-label="Sign In →">Sign In →</button>
+          </form>
+
+          <div class="auth-switch">
+            Don't have an account? <button id="switchToSignup">Create one free →</button>
+          </div>
+        </div>
+
+        <!-- ── SIGN UP PANEL ── -->
+        <div id="signupPanel" style="display:none">
+          <h1 class="auth-title">Create account</h1>
+          <p class="auth-subtitle">Join Maison — it's free forever</p>
+
+          <div class="auth-banner" id="signupBanner"></div>
+
+          <!-- Google -->
+          <button class="btn-google" type="button">
+            <svg class="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+            </svg>
+            Sign up with Google
+          </button>
+
+          <div class="auth-divider"><span>or sign up with email</span></div>
+
+          <form id="signupForm">
+            <div class="auth-name-row">
+              <div class="auth-group">
+                <label for="suFirst">First Name</label>
+                <div class="auth-input-wrap">
+                  <span class="ai-icon">👤</span>
+                  <input id="suFirst" type="text" placeholder="Arjun" autocomplete="given-name">
+                </div>
+                <span class="auth-err" id="suFirstErr"></span>
+              </div>
+              <div class="auth-group">
+                <label for="suLast">Last Name</label>
+                <div class="auth-input-wrap">
+                  <span class="ai-icon">👤</span>
+                  <input id="suLast" type="text" placeholder="Sharma" autocomplete="family-name">
+                </div>
+                <span class="auth-err" id="suLastErr"></span>
+              </div>
+            </div>
+
+            <div class="auth-group">
+              <label for="suEmail">Email Address</label>
+              <div class="auth-input-wrap">
+                <span class="ai-icon">✉</span>
+                <input id="suEmail" type="email" placeholder="you@example.com" autocomplete="email">
+              </div>
+              <span class="auth-err" id="suEmailErr"></span>
+            </div>
+
+            <div class="auth-group">
+              <label for="suPassword">Password</label>
+              <div class="auth-input-wrap">
+                <span class="ai-icon">🔒</span>
+                <input id="suPassword" type="password" class="has-toggle" placeholder="Min. 8 characters" autocomplete="new-password">
+                <button type="button" class="ai-toggle" title="Show/hide password">👁</button>
+              </div>
+              <span class="auth-err" id="suPwdErr"></span>
+              <div class="strength-bar" id="suStrengthBar">
+                <div class="strength-fill" id="suStrengthFill"></div>
+              </div>
+              <div class="strength-label" id="suStrengthLabel"></div>
+            </div>
+
+            <div class="auth-terms">
+              <input type="checkbox" id="suTerms">
+              <label for="suTerms">
+                I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>
+              </label>
+            </div>
+
+            <button type="submit" class="btn-auth" id="btnSignUp" data-label="Create Account →">Create Account →</button>
+          </form>
+
+          <div class="auth-switch">
+            Already have an account? <button id="switchToSignin">Sign in →</button>
+          </div>
+        </div>
+
+      </div><!-- /auth-form-panel -->
+    </div><!-- /auth-shell -->
+  </div>
+</div>
+
+<!-- ══ TOAST CONTAINER ══════════════════════════════════════ -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ══ SCRIPTS ═══════════════════════════════════════════════ -->
+<script src="js/api.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => Auth.init());
+</script>
+</body>
+</html>

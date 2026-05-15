@@ -1,0 +1,13 @@
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\EcommerceApplication.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\model\Product.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\repository\ProductRepository.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\controller\AuthController.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\model\User.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\controller\ProductController.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\repository\UserRepository.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\service\AuthService.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\controller\OrderController.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\model\Order.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\repository\OrderRepository.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\service\OrderService.java
+D:\Internship\GlowLogics\Mini-Projects\ecommerce2\backend\src\main\java\com\ecommerce\service\ProductService.java

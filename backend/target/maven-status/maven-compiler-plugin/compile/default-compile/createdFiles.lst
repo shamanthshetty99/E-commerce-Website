@@ -1,0 +1,16 @@
+com\ecommerce\model\Order.class
+com\ecommerce\repository\OrderRepository.class
+com\ecommerce\controller\ProductController.class
+com\ecommerce\service\ProductService.class
+com\ecommerce\repository\ProductRepository.class
+com\ecommerce\repository\UserRepository.class
+com\ecommerce\model\User.class
+com\ecommerce\service\AuthService.class
+com\ecommerce\controller\OrderController.class
+com\ecommerce\model\Product.class
+com\ecommerce\controller\AuthController.class
+com\ecommerce\EcommerceApplication.class
+com\ecommerce\EcommerceApplication$1.class
+com\ecommerce\model\User$UserResponse.class
+com\ecommerce\service\OrderService.class
+com\ecommerce\model\Order$OrderItem.class
